@@ -342,10 +342,11 @@ function years(){
   const ys=[...new Set(D.map(e=>e.d.slice(0,4)))];
   $('year').insertAdjacentHTML('beforeend',ys.map(y=>`<option>${esc(y)}</option>`).join(''));
 }
-const copyName=e=>e.u?'紹介文とリンクをコピー':'紹介文をコピー';
+const copyName=e=>e.u?'タイトルとリンクをコピー':'タイトルをコピー';
 async function copy(b){
   const e=D.find(x=>x.n==b.dataset.copy);
-  const t=[`HEAVENESE style 第${e.n}回「${e.t}」（${date(e.d)}）`,e.w,e.s?`クライマックス ${hms(e.s)}から${e.about?'（目安）':''}`:'',e.u||''].filter(Boolean).join('\n');
+  // 題名が丸ごと『』で囲まれている回は、二重に囲まない
+  const t=[`HEAVENESE style episode${e.n}`,e.t&&(/^『[^『』]*』$/.test(e.t)?e.t:`『${e.t}』`),e.u].filter(Boolean).join('\n');
   try{await navigator.clipboard.writeText(t);b.textContent='コピーしました。LINEなどに貼れます'}catch{b.textContent='コピーできませんでした'}
   setTimeout(()=>b.textContent=copyName(e),2000);
 }
