@@ -92,6 +92,19 @@ a.pn:hover .st{background:#4a2361}
 .also{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px}
 .also button,.copy{border:0;background:none;padding:0;min-height:44px;color:#ff9be0;font-weight:700;text-decoration:underline;text-underline-offset:4px;white-space:nowrap;font-variant-numeric:lining-nums}
 .copy{color:var(--sub);font-size:15px;font-weight:500}
+/* この回の内容：押すと開く。時刻の行を押すと、その場面へ飛ぶ */
+.tl{margin:8px 0 4px;border:1px solid #6b5f7d;border-radius:3px;background:var(--box)}
+.tl summary{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:46px;padding:8px 14px;cursor:pointer;list-style:none;color:var(--gold);font-weight:700}
+.tl summary::-webkit-details-marker{display:none}
+.tl summary:hover{background:#ffffff0d}
+.tl summary::after{content:"";flex:none;width:8px;height:8px;margin:0 4px 4px 0;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.tl[open] summary::after{transform:rotate(225deg);margin-bottom:-4px}
+.tl ol{margin:0;padding:0;list-style:none}
+.tl li{border-top:1px dashed #4b4960}
+.tl li>*{display:block;padding:10px 14px;color:inherit;text-decoration:none;line-height:1.65;overflow-wrap:anywhere}
+.tl a:hover{background:#4a2361}
+.tl b{display:block;color:#ff9be0;font-variant-numeric:lining-nums}
+.tl a b{text-decoration:underline;text-underline-offset:4px}
 
 /* 人物索引：五十音の名簿 */
 .tabs{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0 24px}
@@ -236,7 +249,7 @@ function prepare(){
   const m=new Map();
   for(const e of D){
     if(SONG){e.songKey=e.song?norm([e.song.t,e.song.a,e.song.g,e.d,date(e.d)].join(' ')):'';continue}
-    e.key=norm([e.t,e.w,e.h,e.d,date(e.d),...(e.p||[]).map(x=>x[0]+' '+x[1])].join(' '));
+    e.key=norm([e.t,e.w,e.h,e.d,date(e.d),...(e.p||[]).map(x=>x[0]+' '+x[1]),...(e.tl||[]).map(x=>x[1])].join(' '));
     // 2人が主役の回は、それぞれの人物の欄に入れる
     for(const [name,yomi,note] of e.p||[]){
       if(!m.has(name))m.set(name,{name,yomi,note:'',eps:[]});
@@ -282,6 +295,12 @@ const events=()=>{const n=number();return E.filter(v=>v.eps.some(e=>inYear(e)&&(
 
 // カードの上半分（紺の面）。動画があれば面ごと押せる
 const panel=(e,name,url,strip)=>`<${url?`a href="${url}" target="_blank" rel="noopener"`:'div'} class="pn"><span class="no">episode<b>${e.n}</b></span><h2>${esc(name)}</h2>${strip}</${url?'a':'div'}>`;
+// この回の内容（timeline.csv に書いた回だけ）。その回を開いたときと、探した言葉が中にあるときは、最初から開いておく
+function tlHTML(e){
+  if(!e.tl)return '';
+  const open=number()===e.n||words().some(w=>e.tl.some(x=>norm(x[1]).includes(w)));
+  return `<details class="tl"${open?' open':''}><summary>この回の内容（${e.tl.length}件）</summary><ol>${e.tl.map(([s,text,url])=>{const u=safe(url),k=u?'a':'div';return `<li><${k}${u?` href="${u}" target="_blank" rel="noopener"`:''}><b>${hms(s)}から</b>${esc(text)}</${k}></li>`}).join('')}</ol></details>`;
+}
 function epHTML(e){
   const u=safe(e.u);
   const also=e.topic?[]:[...new Set(P.filter(p=>p.eps.includes(e)).flatMap(p=>p.eps))].filter(x=>x!==e).sort((a,b)=>b.n-a.n);
@@ -291,6 +310,7 @@ function epHTML(e){
 <p class="ttl">${esc(e.t)}</p>${e.h&&norm(e.h)!==norm(e.t)?`<p class="sm">トーク「${esc(e.h.replace(/^「|」$/g,''))}」</p>`:''}
 ${also.length?`<div class="also">同じ人物の回 ${also.map(x=>`<button type="button" data-ep="${x.n}">第${x.n}回</button>`).join('')}</div>`:''}
 ${e.topic?(e.ev||[]).filter(v=>v.eps.length>1).map(v=>`<div class="also">「${esc(v.e)}」のほかの回 ${v.eps.filter(x=>x!==e).map(x=>`<button type="button" data-ep="${x.n}">第${x.n}回</button>`).join('')}</div>`).join(''):''}
+${tlHTML(e)}
 <button class="copy" type="button" data-copy="${e.n}">${copyName(e)}</button></article>`;
 }
 const whoHTML=(p,open)=>`<details${open?' open':''} data-p="${esc(p.name)}"><summary><b>${esc(p.name)}</b><span>${esc(p.note)}</span><i${p.eps.length>1?' class="many"':''}>${p.eps.length}回</i></summary><div class="eps">${p.eps.map(e=>`<button type="button" data-ep="${e.n}"><b>第${e.n}回</b><span>${esc(e.h||e.t)}</span><small>${day(e.d)}${e.p.length>1?`・${esc(lead(e.w))}`:''}</small></button>`).join('')}</div></details>`;
